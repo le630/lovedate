@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>恋爱计时</title>
+    <style>
+
+
+        /* body {
+            min-height: 100vh;
+            background: linear-gradient(to bottom, #f0f0f0, #c8f0e0);
+            overflow: hidden;
+            font-family: sans-serif;
+        } */
+
+        /* 照片容器 */
+        .photo-wall {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* 单张照片 */
+        .photo {
+            position: absolute;
+            background: white;
+            width: 180px;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            cursor: grab;
+            user-select: none;
+            transform-origin: center center;
+        }
+        /* 内层：负责放大动画 */
+        .photo-inner {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        /* 悬浮只放大内层，不影响旋转 */
+        .photo:hover .photo-inner {
+            transform: scale(1.2);
+        }
+
+        .photo:hover {
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .photo img {
+            display: block;
+            width: 100%;
+            height: auto;
+            pointer-events: none;
+        }
+
+        /* 放大遮罩层 */
+        .lightbox {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* .lightbox img {
+            max-width: 98vw;
+            max-height: 98vh;
+            object-fit: cover;
+        } */
+
+        .lightbox img {
+            width: 100vw;
+            height: 100vh;
+            object-fit: contain;
+        }
+
+        .lightbox.active {
+            display: flex;
+        }
+
+        .ph1 {
+            width: 167px;
+            transform: rotate(-6deg);
+        }
+       .ph2 {
+           width: 223px;
+           transform: rotate(4deg);
+       }
+       .ph3 {
+           width: 156px;
+           transform: rotate(9deg);
+       }
+       .ph4 {
+           width: 211px;
+           transform: rotate(8deg);
+       }
+       .ph5 {
+           width: 199px;
+           transform: rotate(26deg);
+       }
+       .ph6 {
+           width: 197px;
+           transform: rotate(11deg);
+       }
+       .ph7 {
+           width: 185px;
+           transform: rotate(15deg);
+       }
+       .ph8 {
+           width: 200px;
+           transform: rotate(-15deg);
+       }
+       .ph9 {
+           width: 246px;
+           transform: rotate(-19deg);
+       }
+       .ph10 {
+           width: 200px;
+           transform: rotate(16deg);
+       }
+       .ph11 {
+           width: 174px;
+           transform: rotate(21deg);
+       }
+       .ph12 {
+           width: 184px;
+           transform: rotate(23deg);
+       }
+       .ph13 {
+           width: 199px;
+           transform: rotate(-24deg);
+       }
+       .ph14 {
+           width: 228px;
+           transform: rotate(-32deg);
+       }
+       .ph15 {
+           width: 180px;
+           transform: rotate(17deg);
+       }
+       .ph16 {
+           width: 188px;
+           transform: rotate(22deg);
+       }
+       .ph17 {
+           width: 188px;
+           transform: rotate(21deg);
+       }
+       .ph18 {
+           width: 156px;
+           transform: rotate(35deg);
+       }
+       .ph19 {
+           width: 154px;
+           transform: rotate(-33deg);
+       }
+       .ph20 {
+           width: 235px;
+           transform: rotate(-20deg);
+       }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+
+
+
+
+
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 40px 20px;
+            font-family: 'Arial', sans-serif;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 全屏视频背景 */
+        .video-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: contain;
+            opacity: 0.7;
+            z-index: -1;
+            filter: blur(4px);
+            background-color: #ffeef5;
+        }
+
+        .name-title {
+            font-size: 120px;
+            font-weight: 900;
+            color: #ff4d8d;
+            margin-bottom: 30px;
+            text-shadow: 0 0 15px rgba(255, 107, 157, 0.6);
+            letter-spacing: 8px;
+            text-align: center;
+        }
+
+        .clock-container {
+            background-color: #ffffff;
+            padding: 25px 35px;
+            border-radius: 40px;
+            box-shadow: 0 10px 50px rgba(255, 156, 188, 0.2);
+        }
+
+        .clock {
+            display: flex;
+            align-items: center;
+            background-color: #fff0f6;
+            padding: 25px 35px;
+            border-radius: 25px;
+            gap: 12px;
+        }
+
+        .love-text {
+            font-size: 80px;
+            font-weight: 900;
+            color: #ff4d8d;
+            margin-right: 24px;
+            text-shadow: 0 0 10px rgba(255, 107, 157, 0.4);
+            letter-spacing: 6px;
+        }
+
+        .day-text {
+            font-size: 80px;
+            font-weight: 900;
+            color: #ff4d8d;
+            margin-left: 20px;
+            text-shadow: 0 0 10px rgba(255, 107, 157, 0.4);
+        }
+
+        .digit-group {
+            display: flex;
+        }
+
+        .digit {
+            position: relative;
+            width: 59px;
+            height: 99px;
+            margin: 0 4px;
+        }
+
+        .segment {
+            position: absolute;
+            background-color: #ff6b9d;
+            border-radius: 5px;
+            opacity: 0.1;
+            transition: opacity 0.3s ease;
+        }
+
+        .segment.on {
+            opacity: 1;
+        }
+
+        .segment.a { top: 0; left: 10px; right: 10px; height: 11px; }
+        .segment.b { top: 4px; right: 0; width: 11px; height: 46px; }
+        .segment.c { top: 51px; right: 0; width: 11px; height: 46px; }
+        .segment.d { top: 92px; left: 10px; right: 10px; height: 11px; }
+        .segment.e { top: 51px; left: 0; width: 11px; height: 46px; }
+        .segment.f { top: 4px; left: 0; width: 11px; height: 46px; }
+        .segment.g { top: 44px; left: 10px; right: 10px; height: 11px; }
+
+    </style>
+</head>
+<body>
+
+    <!-- 视频背景 -->
+    <video id="bgVideo" class="video-bg" autoplay loop muted>
+        <source src="./ler.mp4" type="video/mp4">
+    </video>
+
+    <!-- 声音控制按钮 -->
+    <button id="soundBtn" style="position:fixed;bottom:20px;right:20px;z-index:999;padding:10px 20px;border-radius:30px;border:none;background:#ff4d8d;color:white;font-size:16px;cursor:pointer;">
+        🔇 开启声音
+    </button>
+
+    <div class="name-title">许乐&何美璇</div>
+
+    <div class="clock-container">
+        <div class="clock">
+            <div class="love-text">已相爱</div>
+
+            <div class="digit-group">
+                <div class="digit" id="h1"><div class="segment a"></div><div class="segment b"></div><div class="segment c"></div><div class="segment d"></div><div class="segment e"></div><div class="segment f"></div><div class="segment g"></div></div>
+                <div class="digit" id="h2"><div class="segment a"></div><div class="segment b"></div><div class="segment c"></div><div class="segment d"></div><div class="segment e"></div><div class="segment f"></div><div class="segment g"></div></div>
+                <div class="digit" id="m1"><div class="segment a"></div><div class="segment b"></div><div class="segment c"></div><div class="segment d"></div><div class="segment e"></div><div class="segment f"></div><div class="segment g"></div></div>
+            </div>
+            <div class="digit-group">
+                <div class="digit" id="m2"><div class="segment a"></div><div class="segment b"></div><div class="segment c"></div><div class="segment d"></div><div class="segment e"></div><div class="segment f"></div><div class="segment g"></div></div>
+                <div class="digit" id="s1"><div class="segment a"></div><div class="segment b"></div><div class="segment c"></div><div class="segment d"></div><div class="segment e"></div><div class="segment f"></div><div class="segment g"></div></div>
+                <div class="digit" id="s2"><div class="segment a"></div><div class="segment b"></div><div class="segment c"></div><div class="segment d"></div><div class="segment e"></div><div class="segment f"></div><div class="segment g"></div></div>
+            </div>
+
+            <div class="day-text">天</div>
+        </div>
+    </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <!-- 整个照片墙的背景区域 -->
+    <div class="photo-wall" id="wall">
+
+        <!-- photo为照片容器，photo123是照片唯一 ID，用来记住位置 -->
+        <div class="photo ph1" data-id="photo1">
+    <div class="photo-inner">
+      <img src="./01.jpg" alt="照片1">
+    </div>
+  </div>
+  <div class="photo ph2" data-id="photo2">
+    <div class="photo-inner">
+      <img src="./02.jpg" alt="照片2">
+    </div>
+  </div>
+  <div class="photo ph3" data-id="photo3">
+    <div class="photo-inner">
+      <img src="./03.jpg" alt="照片3">
+    </div>
+  </div>
+  <div class="photo ph4" data-id="photo4">
+    <div class="photo-inner">
+      <img src="./04.jpg" alt="照片4">
+    </div>
+  </div>
+  <div class="photo ph5" data-id="photo5">
+    <div class="photo-inner">
+      <img src="./05.jpg" alt="照片5">
+    </div>
+  </div>
+  <div class="photo ph6" data-id="photo6">
+    <div class="photo-inner">
+      <img src="./06.jpg" alt="照片6">
+    </div>
+  </div>
+  <div class="photo ph7" data-id="photo7">
+    <div class="photo-inner">
+      <img src="./07.jpg" alt="照片7">
+    </div>
+  </div>
+  <div class="photo ph8" data-id="photo8">
+    <div class="photo-inner">
+      <img src="./08.jpg" alt="照片8">
+    </div>
+  </div>
+  <div class="photo ph9" data-id="photo9">
+    <div class="photo-inner">
+      <img src="./09.jpg" alt="照片9">
+    </div>
+  </div>
+  <div class="photo ph10" data-id="photo10">
+    <div class="photo-inner">
+      <img src="./10.jpg" alt="照片10">
+    </div>
+  </div>
+  <div class="photo ph11" data-id="photo11">
+    <div class="photo-inner">
+      <img src="./11.jpg" alt="照片11">
+    </div>
+  </div>
+  <div class="photo ph12" data-id="photo12">
+    <div class="photo-inner">
+      <img src="./12.jpg" alt="照片12">
+    </div>
+  </div>
+  <div class="photo ph13" data-id="photo13">
+    <div class="photo-inner">
+      <img src="./13.jpg" alt="照片13">
+    </div>
+  </div>
+  <div class="photo ph14" data-id="photo14">
+    <div class="photo-inner">
+      <img src="./14.jpg" alt="照片14">
+    </div>
+  </div>
+  <div class="photo ph15" data-id="photo15">
+    <div class="photo-inner">
+      <img src="./15.jpg" alt="照片15">
+    </div>
+  </div>
+  <div class="photo ph16" data-id="photo16">
+    <div class="photo-inner">
+      <img src="./16.jpg" alt="照片16">
+    </div>
+  </div>
+  <div class="photo ph17" data-id="photo17">
+    <div class="photo-inner">
+      <img src="./17.jpg" alt="照片17">
+    </div>
+  </div>
+  <div class="photo ph18" data-id="photo18">
+    <div class="photo-inner">
+      <img src="./18.jpg" alt="照片18">
+    </div>
+  </div>
+  <div class="photo ph19" data-id="photo19">
+    <div class="photo-inner">
+      <img src="./19.jpg" alt="照片19">
+    </div>
+  </div>
+  <div class="photo ph20" data-id="photo20">
+    <div class="photo-inner">
+      <img src="./20.jpg" alt="照片20">
+    </div>
+  </div>
+    </div>
+
+    <!-- 全屏放大遮罩，默认隐藏看不见，点击会把相应图片地址传过来 -->
+    <div class="lightbox" id="lightbox">
+        <img src="" alt="大图">
+    </div>
+
+
+
+<script>
+        const photos = document.querySelectorAll('.photo');//获取所有照片
+        const lightbox = document.getElementById('lightbox');//获取放大层
+        const lightboxImg = lightbox.querySelector('img');//放大层里面的图片
+        const wall = document.getElementById('wall');//获取背景墙
+
+        // 1. 加载保存的位置
+        photos.forEach(photo => {
+            //读取本地存储里的位置
+            const saved = localStorage.getItem(photo.dataset.id);
+            //如果有保存，恢复位置，没有保存，随机放位置
+            if (saved) {
+                const { x, y } = JSON.parse(saved);
+                photo.style.left = x + 'px';
+                photo.style.top = y + 'px';
+            } else {
+
+                photo.style.left = Math.random() * (wall.clientWidth - 200) + 'px';
+                photo.style.top = Math.random() * (wall.clientHeight - 250) + 'px';
+            }
+        });
+
+    // 2. 拖拽功能 + 点击放大（完美不冲突）
+photos.forEach(photo => {
+    let isDragging = false;   // 是否正在拖拽
+    let offsetX, offsetY;     // 鼠标偏移
+    let startX, startY;       // 记录按下起点（用来区分点击/拖拽）
+
+    // 鼠标按下
+    photo.addEventListener('mousedown', (e) => {
+        
+        e.preventDefault(); // 防止浏览器默认行为
+
+        // 记录起点
+        startX = e.clientX;
+        startY = e.clientY;
+
+        offsetX = e.clientX - photo.offsetLeft;
+        offsetY = e.clientY - photo.offsetTop;
+        photo.style.cursor = 'grabbing';
+        photo.style.zIndex = 100;
+
+        // 鼠标移动
+        function onMouseMove(e) {
+            // if (!isDragging) return;
+            isDragging = true;
+            // 真正移动了才更新位置
+            photo.style.left = (e.clientX - offsetX) + 'px';
+            photo.style.top = (e.clientY - offsetY) + 'px';
+        }
+
+        // 鼠标松开
+        function onMouseUp(e) {
+            if(isDragging===false){
+                // lightboxImg.src = e.target.src;
+                // lightbox.classList.add('active');
+                 const img = photo.querySelector('img');
+                 lightboxImg.src = img.src;
+                 lightbox.classList.add('active');
+            }
+            isDragging = false;
+            photo.style.cursor = 'grab';
+            photo.style.zIndex = 1;
+            console.log("成功");
+            // 保存位置
+            localStorage.setItem(photo.dataset.id, JSON.stringify({
+                x: photo.offsetLeft,
+                y: photo.offsetTop
+            }));
+
+            // 销毁事件
+            document.removeEventListener('mousemove', onMouseMove);
+            document.removeEventListener('mouseup', onMouseUp);
+        }
+
+        // 绑定事件
+        document.addEventListener('mousemove', onMouseMove);
+        document.addEventListener('mouseup', onMouseUp);
+    });
+
+
+    // 点击黑色背景关闭放大
+lightbox.addEventListener('click', () => {
+    lightbox.classList.remove('active');
+});
+});
+    </script>
+
+
+
+
+
+
+
+
+
+
+
+
+    <script>
+        const segmentsMap = {
+            0: [1,1,1,1,1,1,0], 1: [0,1,1,0,0,0,0], 2: [1,1,0,1,1,0,1], 3: [1,1,1,1,0,0,1],
+            4: [0,1,1,0,0,1,1], 5: [1,0,1,1,0,1,1], 6: [1,0,1,1,1,1,1], 7: [1,1,1,0,0,0,0],
+            8: [1,1,1,1,1,1,1], 9: [1,1,1,1,0,1,1]
+        };
+
+        function updateDigit(digitElement, number) {
+            const segments = digitElement.querySelectorAll('.segment');
+            const pattern = segmentsMap[number];
+            pattern.forEach((isOn, index) => {
+                segments[index].classList.toggle('on', isOn);
+            });
+        }
+
+        function updateClock() {
+            const date = new Date("2024-06-29");
+            const now = new Date();
+            const diffMs = now.getTime() - date.getTime();
+            const oneDay = 1000*60*60*24;
+            const days = String(Math.floor(diffMs/oneDay)+1).padStart(6,'0');
+            
+            updateDigit(document.getElementById('h1'), days[0]);
+            updateDigit(document.getElementById('h2'), days[1]);
+            updateDigit(document.getElementById('m1'), days[2]);
+            updateDigit(document.getElementById('m2'), days[3]);
+            updateDigit(document.getElementById('s1'), days[4]);
+            updateDigit(document.getElementById('s2'), days[5]);
+        }
+
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        // =============== 视频声音控制 ===============
+        const video = document.getElementById('bgVideo');
+        const soundBtn = document.getElementById('soundBtn');
+        
+        soundBtn.addEventListener('click', () => {
+            if(video.muted){
+                video.muted = false;
+                video.volume = 0.5;
+                soundBtn.innerHTML = "🔊 关闭声音";
+            }else{
+                video.muted = true;
+                soundBtn.innerHTML = "🔇 开启声音";
+            }
+        });
+    </script>
+</body>
+</html>
